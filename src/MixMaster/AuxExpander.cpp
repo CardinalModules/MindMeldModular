@@ -609,7 +609,7 @@ struct AuxExpander : Module {
 					globalSends = clamp(globalSends, 0.0f, maxAGGlobSendFader);
 					globalSendsWithCV = globalSends;// can put here since unused when cv disconnected
 				}
-				globalSends = simd::pow<simd::float_4>(globalSends, (float)GlobalConst::globalAuxSendScalingExponent);
+				globalSends = simd::pow(globalSends, simd::float_4(GlobalConst::globalAuxSendScalingExponent));
 
 				//   Indiv mute sends (20 or 10 instances)
 				for (int gi = 0; gi < (N_TRK + N_GRP); gi++) {
@@ -648,7 +648,7 @@ struct AuxExpander : Module {
 						}
 						trackSendVcaGains[trk][auxi] = val;
 					}
-					trackSendVcaGains[trk] = simd::pow<simd::float_4>(trackSendVcaGains[trk], (float)GlobalConst::individualAuxSendScalingExponent);
+					trackSendVcaGains[trk] = simd::pow(trackSendVcaGains[trk], simd::float_4(GlobalConst::individualAuxSendScalingExponent));
 					trackSendVcaGains[trk] *= globalSends * simd::float_4(sendMuteSlewers[trk >> 2].out[trk & 0x3]);
 				}
 				// vca the aux send knobs with the track's sound
@@ -677,7 +677,7 @@ struct AuxExpander : Module {
 							groupSendVcaGains[grp][auxi] = 0.0f;
 						}
 					}
-					groupSendVcaGains[grp] = simd::pow<simd::float_4>(groupSendVcaGains[grp], (float)GlobalConst::individualAuxSendScalingExponent);
+					groupSendVcaGains[grp] = simd::pow(groupSendVcaGains[grp], simd::float_4(GlobalConst::individualAuxSendScalingExponent));
 					groupSendVcaGains[grp] *= globalSends * simd::float_4(sendMuteSlewers[N_TRK >> 2].out[grp]);
 				}
 				// vca the aux send knobs with the group's sound
