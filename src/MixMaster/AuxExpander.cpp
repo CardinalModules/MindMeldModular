@@ -1,7 +1,7 @@
 //***********************************************************************************************
-//Mixer module for VCV Rack by Steve Baker and Marc Boulé 
+//Mixer module for VCV Rack by Steve Baker and Marc Boulé
 //
-//Based on code from the Fundamental plugin by Andrew Belt 
+//Based on code from the Fundamental plugin by Andrew Belt
 //See ./LICENSE.md for all licenses
 //***********************************************************************************************
 
@@ -11,9 +11,9 @@
 
 template<int N_TRK, int N_GRP>
 struct AuxExpander : Module {
-	
+
 	enum ParamIds {
-		ENUMS(TRACK_AUXSEND_PARAMS, N_TRK * 4), // trk 1 aux A, trk 1 aux B, ... 
+		ENUMS(TRACK_AUXSEND_PARAMS, N_TRK * 4), // trk 1 aux A, trk 1 aux B, ...
 		ENUMS(GROUP_AUXSEND_PARAMS, N_GRP * 4),// Mapping: 1A, 1B, 1C, 1D, 2A, etc; must be contiguous with TRACK_AUXSEND_PARAMS
 		ENUMS(TRACK_AUXMUTE_PARAMS, N_TRK),
 		ENUMS(GROUP_AUXMUTE_PARAMS, N_GRP),// must be contiguous with TRACK_AUXMUTE_PARAMS
@@ -25,7 +25,7 @@ struct AuxExpander : Module {
 		ENUMS(GLOBAL_AUXRETURN_PARAMS, 4),// must be contiguous with GLOBAL_AUXPAN_PARAMS
 		NUM_PARAMS
 	};
-	
+
 	enum InputIds {
 		ENUMS(RETURN_INPUTS, 2 * 4),// must be first element (see AuxspanderAux.construct()). Mapping: left A, right A, left B, right B, left C, right C, left D, right D
 		ENUMS(POLY_AUX_AD_CV_INPUTS, N_GRP),// size happens to coincide with N_GRP
@@ -36,22 +36,22 @@ struct AuxExpander : Module {
 		POLY_BUS_MUTE_SOLO_CV_INPUT,
 		NUM_INPUTS
 	};
-	
+
 	enum OutputIds {
 		ENUMS(SEND_OUTPUTS, 2 * 4),// A left, B left, C left, D left, A right, B right, C right, D right
 		NUM_OUTPUTS
 	};
-	
+
 	enum LightIds {
 		ENUMS(AUXSENDMUTE_GROUPED_RETURN_LIGHTS, N_GRP * 4),
 		NUM_LIGHTS
 	};
-	
+
 	typedef TAfmExpInterface<N_TRK, N_GRP> AfmExpInterface;
-	
-	
+
+
 	#include "AuxExpander.hpp"
-	
+
 
 	// Expander
 	AfmExpInterface leftMessages[2];// messages from mother (first index is page), see enum called AuxFromMotherIds in MixerCommon.hpp
@@ -63,7 +63,7 @@ struct AuxExpander : Module {
 
 	// Need to save, no reset
 	// none
-	
+
 	// Need to save, with reset
 	PackedBytes4 directOutsModeLocal;// must send back to main panel
 	PackedBytes4 panLawStereoLocal;// must send back to main panel
@@ -83,7 +83,7 @@ struct AuxExpander : Module {
 	int updateAuxLabelRequest;// 0 when nothing to do, 1 for read names in widget
 	int refreshCounter20;
 	float srcLevelsVus[4][4];// first index is aux number, 2nd index is a vuValue (organized according to VuMeters::VuIds)
-	float paramRetFaderWithCv[4];// for cv pointers in aux retrun faders 
+	float paramRetFaderWithCv[4];// for cv pointers in aux retrun faders
 	simd::float_4 globalSendsWithCV;
 	bool globalSendsCvConnected;
 	float indivTrackSendWithCv[N_TRK * 4];
@@ -95,9 +95,9 @@ struct AuxExpander : Module {
 	TSlewLimiterSingle<simd::float_4> sendMuteSlewers[N_TRK / 4 + 1];
 	simd::float_4 trackSendVcaGains[N_TRK];
 	simd::float_4 groupSendVcaGains[N_GRP];
-	
+
 	// No need to save, no reset
-	RefreshCounter refresh;	
+	RefreshCounter refresh;
 	bool motherPresent = false;// can't be local to process() since widget must know in order to properly draw border
 	float maxAGIndivSendFader;
 	float maxAGGlobSendFader;
@@ -109,21 +109,21 @@ struct AuxExpander : Module {
 	//   auxSendsTrkGrp is declared locally, no need here
 	// slow exp values that are saved and need an init in constructor since not guaranteed to be set in first pass of expander:
 	PackedBytes4 colorAndCloak;
-	PackedBytes4 directOutPanStereoMomentCvLinearVol;// cc1[0] is direct out mode, cc1[1] is stereo pan mode, [2] is momentaryCvButtons, [3] is linearVolCvInputs	
+	PackedBytes4 directOutPanStereoMomentCvLinearVol;// cc1[0] is direct out mode, cc1[1] is stereo pan mode, [2] is momentaryCvButtons, [3] is linearVolCvInputs
 	uint32_t muteAuxSendWhenReturnGrouped;// { ... g2-B, g2-A, g1-D, g1-C, g1-B, g1-A}
 	uint16_t ecoMode;
 	alignas(4) char trackLabels[4 * (N_TRK + N_GRP) + 4];// 4 chars per label, 16 (8) tracks and 4 (2) groups means 20 (10) labels, null terminate the end the whole array only, pad with three extra chars for alignment
 	PackedBytes4 trackDispColsLocal[N_TRK / 4 + 1];// 4 (2) elements for 16 (8) tracks, and 1 element for 4 (2) groups
 	float auxRetFadeGains[4];// for return fades
 	float srcMuteGhost[4];// index is aux number
-	
-	
+
+
 	AuxExpander() {
-		config(NUM_PARAMS, NUM_INPUTS, NUM_OUTPUTS, NUM_LIGHTS);		
-		
+		config(NUM_PARAMS, NUM_INPUTS, NUM_OUTPUTS, NUM_LIGHTS);
+
 		leftExpander.producerMessage = &leftMessages[0];
 		leftExpander.consumerMessage = &leftMessages[1];
-		
+
 		char strBuf[32];
 		maxAGIndivSendFader = std::pow(GlobalConst::individualAuxSendMaxLinearGain, 1.0f / GlobalConst::individualAuxSendScalingExponent);
 		for (unsigned int i = 0; i < N_TRK; i++) {
@@ -158,9 +158,9 @@ struct AuxExpander : Module {
 			configParam(GROUP_AUXSEND_PARAMS + 3 + grp * 4, 0.0f, maxAGIndivSendFader, 0.0f, strBuf, " dB", -10, 20.0f * GlobalConst::individualAuxSendScalingExponent);
 			// Mute
 			snprintf(strBuf, 32, "GRP%i: send mute", grp + 1);
-			configParam(GROUP_AUXMUTE_PARAMS + grp, 0.0f, 1.0f, 0.0f, strBuf);		
+			configParam(GROUP_AUXMUTE_PARAMS + grp, 0.0f, 1.0f, 0.0f, strBuf);
 		}
-		
+
 		maxAGGlobSendFader = std::pow(GlobalConst::globalAuxSendMaxLinearGain, 1.0f / GlobalConst::globalAuxSendScalingExponent);
 		float maxAGAuxRetFader = std::pow(GlobalConst::globalAuxReturnMaxLinearGain, 1.0f / GlobalConst::globalAuxReturnScalingExponent);
 		for (int i = 0; i < 4; i++) {
@@ -175,21 +175,21 @@ struct AuxExpander : Module {
 			configParam(GLOBAL_AUXRETURN_PARAMS + i, 0.0f, maxAGAuxRetFader, 1.0f, strBuf, " dB", -10, 20.0f * GlobalConst::globalAuxReturnScalingExponent);
 			// Global mute
 			snprintf(strBuf, 32, "AUX%c: return mute", i + 0x41);
-			configParam(GLOBAL_AUXMUTE_PARAMS + i, 0.0f, 1.0f, 0.0f, strBuf);		
+			configParam(GLOBAL_AUXMUTE_PARAMS + i, 0.0f, 1.0f, 0.0f, strBuf);
 			// Global solo
 			snprintf(strBuf, 32, "AUX%c: return solo", i + 0x41);
-			configParam(GLOBAL_AUXSOLO_PARAMS + i, 0.0f, 1.0f, 0.0f, strBuf);		
+			configParam(GLOBAL_AUXSOLO_PARAMS + i, 0.0f, 1.0f, 0.0f, strBuf);
 			// Global group select
 			snprintf(strBuf, 32, "AUX%c: return group", i + 0x41);
-			configParam(GLOBAL_AUXGROUP_PARAMS + i, 0.0f, (float)N_GRP, 0.0f, strBuf);		
-		}		
-		
+			configParam(GLOBAL_AUXGROUP_PARAMS + i, 0.0f, (float)N_GRP, 0.0f, strBuf);
+		}
+
 		// slow exp values that are saved and need an init in constructor since not guaranteed to be set in first pass of expander:
 		colorAndCloak.cc1 = 0;
 		directOutPanStereoMomentCvLinearVol.cc4[0] = 3; // directOutsMode: post-solo by default
 		directOutPanStereoMomentCvLinearVol.cc4[1] = 1; // panLawStereo
 		directOutPanStereoMomentCvLinearVol.cc4[2] = 1; // : 0=gatelevel, 1=momentary, 2=pertrack
-		directOutPanStereoMomentCvLinearVol.cc4[3] = 0; // linearVolCvInputs: 0 means powN, 1 means linear		
+		directOutPanStereoMomentCvLinearVol.cc4[3] = 0; // linearVolCvInputs: 0 means powN, 1 means linear
 		muteAuxSendWhenReturnGrouped = 0;
 		ecoMode = 0xFFFF;// all 1's means yes, 0 means no
 		for (unsigned int trk = 0; trk < N_TRK; trk++) {
@@ -205,8 +205,8 @@ struct AuxExpander : Module {
 			auxRetFadeGains[i] = 1.0f;
 			srcMuteGhost[i] = 0.0f;
 		}
-		
-		
+
+
 		for (int i = 0; i < (N_TRK / 4 + 1); i++) {
 			sendMuteSlewers[i].setRiseFall(simd::float_4(GlobalConst::antipopSlewFast)); // slew rate is in input-units per second (ex: V/s)
 		}
@@ -220,10 +220,10 @@ struct AuxExpander : Module {
 		for (int i = 0; i < 4; i++) {
 			aux[i].construct(i, &inputs[0], &params[0], &(auxLabels[4 * i]), &vuColorThemeLocal.cc4[i], &directOutsModeLocal.cc4[i], &panLawStereoLocal.cc4[i], &dispColorAuxLocal.cc4[i], &panCvLevels[i], &auxFadeRatesAndProfiles[i]);
 		}
-		
+
 		onReset();
 	}
-  
+
 	void onReset() override {
 		for (int i = 0; i < 4; i++) {
 			aux[i].onReset();
@@ -270,7 +270,7 @@ struct AuxExpander : Module {
 	void onRandomize() override {
 	}
 
-	
+
 	json_t *dataToJson() override {
 		json_t *rootJ = json_object();
 
@@ -312,10 +312,10 @@ struct AuxExpander : Module {
 		for (int c = 0; c < 8; c++)
 			json_array_insert_new(auxFadeRatesAndProfilesJ, c, json_real(auxFadeRatesAndProfiles[c]));
 		json_object_set_new(rootJ, "auxFadeRatesAndProfiles", auxFadeRatesAndProfilesJ);
-		
+
 		// auxLabels
 		json_object_set_new(rootJ, "auxLabels", json_string(auxLabels));
-		
+
 		// aux
 		for (int i = 0; i < 4; i++) {
 			aux[i].dataToJson(rootJ);
@@ -326,7 +326,7 @@ struct AuxExpander : Module {
 		for (int c = 0; c < 4; c++)
 			json_array_insert_new(panCvLevelsJ, c, json_real(panCvLevels[c]));
 		json_object_set_new(rootJ, "panCvLevels", panCvLevelsJ);
-		
+
 		return rootJ;
 	}
 
@@ -357,7 +357,7 @@ struct AuxExpander : Module {
 					dispColorAuxLocal.cc4[c] = json_integer_value(dispColorAuxLocalArrayJ);// kept as array for legacy
 			}
 		}
-		
+
 		// momentCvRetMuteLocal
 		json_t *momentCvRetMuteLocalJ = json_object_get(rootJ, "momentCvRetMuteLocal");
 		if (momentCvRetMuteLocalJ)
@@ -378,7 +378,7 @@ struct AuxExpander : Module {
 					momentCvTrackMuteLocal[i] = json_integer_value(momentCvTrackMuteLocalArrayJ);
 			}
 		}
-		
+
 		// momentCvGroupMuteLocal
 		json_t *momentCvGroupMuteLocalJ = json_object_get(rootJ, "momentCvGroupMuteLocal");
 		if (momentCvGroupMuteLocalJ) {
@@ -389,7 +389,7 @@ struct AuxExpander : Module {
 					momentCvGroupMuteLocal[i] = json_integer_value(momentCvGroupMuteLocalArrayJ);
 			}
 		}
-		
+
 		// auxFadeRatesAndProfiles
 		json_t *auxFadeRatesAndProfilesJ = json_object_get(rootJ, "auxFadeRatesAndProfiles");
 		if (auxFadeRatesAndProfilesJ) {
@@ -430,7 +430,7 @@ struct AuxExpander : Module {
 	void swapCopyToClipboard() {
 		// auxspander
 		json_t* auxspanderJ = json_object();
-		
+
 		// params
 		//   first batch done this way:
 		json_object_set_new(auxspanderJ, "TRACK_AUXSEND_PARAMS", paramArrayToJsonArray(TRACK_AUXSEND_PARAMS, N_TRK * 4));
@@ -443,14 +443,14 @@ struct AuxExpander : Module {
 			json_array_append_new(paramsJ, json_real(params[i].getValue()));
 		}
 		json_object_set_new(auxspanderJ, "params", paramsJ);
-		
+
 		// dataToJson data
 		json_object_set_new(auxspanderJ, "dataToJson-data", dataToJson());
-		
+
 		// clipboard
-		json_t* clipboardJ = json_object();		
+		json_t* clipboardJ = json_object();
 		json_object_set_new(clipboardJ, "auxspander-swap", auxspanderJ);
-		
+
 		char* inerchangeClip = json_dumps(clipboardJ, JSON_INDENT(2) | JSON_REAL_PRECISION(9));
 		json_decref(clipboardJ);
 		glfwSetClipboardString(APP->window->win, inerchangeClip);
@@ -488,13 +488,13 @@ struct AuxExpander : Module {
 			WARN("AuxSpander swap: error no auxspander-swap present in clipboard");
 			return;
 		}
-		
+
 		// params
 		//   first batch done this way:
-		jsonArrayToParamDirect(json_object_get(auxspanderJ, "TRACK_AUXSEND_PARAMS"), TRACK_AUXSEND_PARAMS, N_TRK * 4);		
-		jsonArrayToParamDirect(json_object_get(auxspanderJ, "GROUP_AUXSEND_PARAMS"), GROUP_AUXSEND_PARAMS, N_GRP * 4);		
-		jsonArrayToParamDirect(json_object_get(auxspanderJ, "TRACK_AUXMUTE_PARAMS"), TRACK_AUXMUTE_PARAMS, N_TRK);		
-		jsonArrayToParamDirect(json_object_get(auxspanderJ, "GROUP_AUXMUTE_PARAMS"), GROUP_AUXMUTE_PARAMS, N_GRP);		
+		jsonArrayToParamDirect(json_object_get(auxspanderJ, "TRACK_AUXSEND_PARAMS"), TRACK_AUXSEND_PARAMS, N_TRK * 4);
+		jsonArrayToParamDirect(json_object_get(auxspanderJ, "GROUP_AUXSEND_PARAMS"), GROUP_AUXSEND_PARAMS, N_GRP * 4);
+		jsonArrayToParamDirect(json_object_get(auxspanderJ, "TRACK_AUXMUTE_PARAMS"), TRACK_AUXMUTE_PARAMS, N_TRK);
+		jsonArrayToParamDirect(json_object_get(auxspanderJ, "GROUP_AUXMUTE_PARAMS"), GROUP_AUXMUTE_PARAMS, N_GRP);
 		//   second batch done this other way:
 		json_t* paramsJ = json_object_get(auxspanderJ, "params");
 		if ( !paramsJ || !json_is_array(paramsJ) ) {
@@ -505,11 +505,11 @@ struct AuxExpander : Module {
 			json_t* paramJ = json_array_get(paramsJ, i);
 			if (!paramJ) {
 				WARN("AuxSpander swap: error missing param in params array");
-				return;		
+				return;
 			}
 			params[GLOBAL_AUXMUTE_PARAMS + i].setValue(json_number_value(paramJ));
-		}	
-		
+		}
+
 		// dataToJson data
 		json_t* dataToJsonJ = json_object_get(auxspanderJ, "dataToJson-data");
 		if (!dataToJsonJ) {
@@ -527,34 +527,34 @@ struct AuxExpander : Module {
 			json_t* paramItemJ = json_array_get(paramJ, i);
 			if (!paramItemJ) {
 				WARN("AuxSpander swap: error missing param value in param array");
-				return;		
+				return;
 			}
 			params[baseParam + i].setValue(json_number_value(paramItemJ));
-		}	
+		}
 	}
-	
+
 
 	void onSampleRateChange() override {
 		for (int i = 0; i < 4; i++) {
 			aux[i].onSampleRateChange();
 		}
 	}
-	
+
 
 	void process(const ProcessArgs &args) override {
-		
+
 		motherPresent = (leftExpander.module && leftExpander.module->model == (N_TRK == 16 ? modelMixMaster : modelMixMasterJr));
-		
+
 		AfmExpInterface *messagesFromMother = (AfmExpInterface*)leftExpander.consumerMessage;
-		
+
 		if (refresh.processInputs()) {
 			processMuteSoloCvTriggers();
 		}// userInputs refresh
-		
+
 		if (motherPresent) {
 			// From Mother
 			// ***********
-			
+
 			// Slow values from mother
 			if (messagesFromMother->updateSlow) {
 				colorAndCloak.cc1 = messagesFromMother->colorAndCloak.cc1;
@@ -583,13 +583,13 @@ struct AuxExpander : Module {
 					doGlobalToLocalOp(messagesFromMother->globalToLocalOp.opCodeExpander, messagesFromMother->globalToLocalOp.operand);
 				}
 			}
-			
+
 			// Fast values from mother
-			// Vus 
+			// Vus
 			int value4i = clamp(messagesFromMother->vuIndex, 0, 4);
 			memcpy(&srcLevelsVus[value4i][0], messagesFromMother->vuValues, 4 * 4);
 
-						
+
 			// Aux sends
 
 			// Prepare values used to compute aux sends
@@ -610,8 +610,8 @@ struct AuxExpander : Module {
 					globalSendsWithCV = globalSends;// can put here since unused when cv disconnected
 				}
 				globalSends = simd::pow<simd::float_4>(globalSends, (float)GlobalConst::globalAuxSendScalingExponent);
-			
-				//   Indiv mute sends (20 or 10 instances)				
+
+				//   Indiv mute sends (20 or 10 instances)
 				for (int gi = 0; gi < (N_TRK + N_GRP); gi++) {
 					muteSends[gi >> 2][gi & 0x3] = params[TRACK_AUXMUTE_PARAMS + gi].getValue();
 				}
@@ -622,14 +622,14 @@ struct AuxExpander : Module {
 					}
 				}
 			}
-	
+
 			// Aux send VCAs
 			float* auxSendsTrkGrp = messagesFromMother->auxSends;// 40 values of the sends (Trk1L, Trk1R, Trk2L, Trk2R ... Trk16L, Trk16R, Grp1L, Grp1R ... Grp4L, Grp4R))
 			simd::float_4 auxSends[2] = {simd::float_4::zero(), simd::float_4::zero()};// [0] = ABCD left, [1] = ABCD right
 			// accumulate tracks
 			for (int trk = 0; trk < N_TRK; trk++) {
 				// prepare trackSendVcaGains when needed
-				if (ecoMode == 0 || (refreshCounter20 & 0x3) == 1) {// stagger 1			
+				if (ecoMode == 0 || (refreshCounter20 & 0x3) == 1) {// stagger 1
 					for (int auxi = 0; auxi < 4; auxi++) {
 					// 64 (32) individual track aux send knobs
 						float val = params[TRACK_AUXSEND_PARAMS + (trk << 2) + auxi].getValue();
@@ -648,12 +648,12 @@ struct AuxExpander : Module {
 						}
 						trackSendVcaGains[trk][auxi] = val;
 					}
-					trackSendVcaGains[trk] = simd::pow<simd::float_4>(trackSendVcaGains[trk], GlobalConst::individualAuxSendScalingExponent);
+					trackSendVcaGains[trk] = simd::pow<simd::float_4>(trackSendVcaGains[trk], (float)GlobalConst::individualAuxSendScalingExponent);
 					trackSendVcaGains[trk] *= globalSends * simd::float_4(sendMuteSlewers[trk >> 2].out[trk & 0x3]);
 				}
 				// vca the aux send knobs with the track's sound
 				auxSends[0] += trackSendVcaGains[trk] * simd::float_4(auxSendsTrkGrp[(trk << 1) + 0]);// L
-				auxSends[1] += trackSendVcaGains[trk] * simd::float_4(auxSendsTrkGrp[(trk << 1) + 1]);// R				
+				auxSends[1] += trackSendVcaGains[trk] * simd::float_4(auxSendsTrkGrp[(trk << 1) + 1]);// R
 			}
 			// accumulate groups
 			for (int grp = 0; grp < N_GRP; grp++) {
@@ -677,13 +677,13 @@ struct AuxExpander : Module {
 							groupSendVcaGains[grp][auxi] = 0.0f;
 						}
 					}
-					groupSendVcaGains[grp] = simd::pow<simd::float_4>(groupSendVcaGains[grp], GlobalConst::individualAuxSendScalingExponent);
+					groupSendVcaGains[grp] = simd::pow<simd::float_4>(groupSendVcaGains[grp], (float)GlobalConst::individualAuxSendScalingExponent);
 					groupSendVcaGains[grp] *= globalSends * simd::float_4(sendMuteSlewers[N_TRK >> 2].out[grp]);
 				}
 				// vca the aux send knobs with the group's sound
 				auxSends[0] += groupSendVcaGains[grp] * simd::float_4(auxSendsTrkGrp[(grp << 1) + N_TRK * 2 + 0]);// L
-				auxSends[1] += groupSendVcaGains[grp] * simd::float_4(auxSendsTrkGrp[(grp << 1) + N_TRK * 2 + 1]);// R				
-			}			
+				auxSends[1] += groupSendVcaGains[grp] * simd::float_4(auxSendsTrkGrp[(grp << 1) + N_TRK * 2 + 1]);// R
+			}
 			// Aux send outputs
 			for (int i = 0; i < 4; i++) {
 				if (outputs[SEND_OUTPUTS + i + 4].isConnected()) {
@@ -697,19 +697,19 @@ struct AuxExpander : Module {
 					outputs[SEND_OUTPUTS + i + 0].setVoltage(mix);// L+R ABCD
 					outputs[SEND_OUTPUTS + i + 4].setVoltage(0.0f);
 				}
-			}			
-						
-			
-			
+			}
+
+
+
 			// To Mother
 			// ***********
-			
+
 			MfaExpInterface *messagesToMother = (MfaExpInterface*)leftExpander.module->rightExpander.producerMessage;
-			
+
 			messagesToMother->updateSlow = refresh.refreshCounter == 0;
 			if (messagesToMother->updateSlow) {
 				messagesToMother->directOutsModeLocalAux.cc1 = directOutsModeLocal.cc1;
-				messagesToMother->stereoPanModeLocalAux.cc1 = panLawStereoLocal.cc1;				
+				messagesToMother->stereoPanModeLocalAux.cc1 = panLawStereoLocal.cc1;
 				messagesToMother->auxVuColors.cc1 = vuColorThemeLocal.cc1;
 				messagesToMother->auxDispColors.cc1 = dispColorAuxLocal.cc1;
 				for (int i = 0; i < 12; i++) {// Aux mute, solo, group
@@ -718,13 +718,13 @@ struct AuxExpander : Module {
 				memcpy(&messagesToMother->values20[12], auxFadeRatesAndProfiles, 4 * 8);
 				memcpy(messagesToMother->auxLabels, &auxLabels, 4 * 4);
 			}
-			
+
 			// Aux returns
 			// left A, right A, left B, right B, left C, right C, left D, right D
 			for (int i = 0; i < 4; i++) {
 				aux[i].process(&messagesToMother->auxReturns[i << 1]);
 			}
-						
+
 			// aux return pan
 			globalRetPansCvConnected = inputs[POLY_BUS_SND_PAN_RET_CV_INPUT].isConnected();
 			for (int i = 0; i < 4; i++) {
@@ -737,12 +737,12 @@ struct AuxExpander : Module {
 				}
 				messagesToMother->auxRetFaderPanFadercv[4 + i] = val;
 			}
-			
+
 			// aux return fader
 			for (int i = 0; i < 4; i++) {
 				float fader = params[GLOBAL_AUXPAN_PARAMS + 4 + i].getValue();
 				// cv for return fader
-				bool isConnected = inputs[POLY_BUS_SND_PAN_RET_CV_INPUT].isConnected() && 
+				bool isConnected = inputs[POLY_BUS_SND_PAN_RET_CV_INPUT].isConnected() &&
 						(inputs[POLY_BUS_SND_PAN_RET_CV_INPUT].getChannels() >= (8 + i + 1));
 				float volCv;
 				if (isConnected) {
@@ -761,19 +761,19 @@ struct AuxExpander : Module {
 				messagesToMother->auxRetFaderPanFadercv[i] = fader;
 				messagesToMother->auxRetFaderPanFadercv[8 + i] = volCv;// send back to mother in case linearVolCvInputs!=0
 			}
-				
+
 			refreshCounter20++;
 			if (refreshCounter20 >= 20) {
 				refreshCounter20 = 0;
 			}
-			
+
 			leftExpander.module->rightExpander.messageFlipRequested = true;
-		}	
+		}
 		else {// if (motherPresent)
 			for (int i = 0; i < N_TRK; i++) {
 				lights[AUXSENDMUTE_GROUPED_RETURN_LIGHTS + i].setBrightness(0.0f);
 			}
-			
+
 		}
 
 		// VUs
@@ -785,7 +785,7 @@ struct AuxExpander : Module {
 				srcMuteGhost[i] = 0.0f;
 			}
 		}
-		
+
 		refresh.processLights(); // none, but this advances the refresh counter
 	}// process()
 
@@ -796,22 +796,22 @@ struct AuxExpander : Module {
 		}
 		bufDest[4] = params[TRACK_AUXMUTE_PARAMS + trk].getValue();
 	}
-	
+
 	void readTrackParams(int trk, float* bufSrc) {
 		for (int aux = 0; aux < 4; aux++) {
 			params[TRACK_AUXSEND_PARAMS + (trk << 2) + aux].setValue(bufSrc[aux]);
 		}
 		params[TRACK_AUXMUTE_PARAMS + trk].setValue(bufSrc[4]);
 	}
-	
+
 	void moveTrack(int destSrc) {
 		const int trackNumDest = (destSrc >> 8);
 		const int trackNumSrc = (destSrc & 0xFF);
-		
+
 		float buffer1[5];// bit0 = auxA, bit1 = auxB, bit2 = auxC, bit3 = auxD, bit4 = mute param
 		float buffer2[5];
 		int8_t momentCvTrackMuteBuffer;
-		
+
 		writeTrackParams(trackNumSrc, buffer2);
 		momentCvTrackMuteBuffer = momentCvTrackMuteLocal[trackNumSrc];
 		if (trackNumDest < trackNumSrc) {
@@ -831,16 +831,16 @@ struct AuxExpander : Module {
 		readTrackParams(trackNumDest, buffer2);
 		momentCvTrackMuteLocal[trackNumDest] = momentCvTrackMuteBuffer;
 	}
-	
+
 	void resetTrackOrGroup(int tg) {
-		// tg: 0 to N_TRK-1 for track reset, N_TRK to N_TRK+N_GRP-1 for group reset 
+		// tg: 0 to N_TRK-1 for track reset, N_TRK to N_TRK+N_GRP-1 for group reset
 		// since params are contiguous, no need to distinguish between track or group
 		for (int auxi = 0; auxi < 4; auxi++) {
 			params[TRACK_AUXSEND_PARAMS + (tg << 2) + auxi].setValue(0.0f);
 		}
 		params[TRACK_AUXMUTE_PARAMS + tg].setValue(0.0f);
 	}
-	
+
 	void processMuteSoloCvTriggers() {
 		int state;
 
@@ -862,7 +862,7 @@ struct AuxExpander : Module {
 			}
 		}
 		// group send mutes
-		int inputNum = (N_TRK == 16 ? POLY_GRPS_M_CV_INPUT : POLY_AUX_M_CV_INPUT);		
+		int inputNum = (N_TRK == 16 ? POLY_GRPS_M_CV_INPUT : POLY_AUX_M_CV_INPUT);
 		if (inputs[inputNum].isConnected()) {
 			for (int grp = 0; grp < N_GRP; grp++) {
 				state = muteSoloCvTriggers[grp + N_TRK].process(inputs[inputNum].getVoltage(grp + (N_TRK & 0xF)));
@@ -895,7 +895,7 @@ struct AuxExpander : Module {
 						params[GLOBAL_AUXMUTE_PARAMS + aux].setValue(state == 1 ? 1.0f : 0.0f);// gate level
 					}
 				}
-				
+
 				// solos
 				state = muteSoloCvTriggers[aux + (N_TRK + N_GRP) + 4].process(inputs[POLY_BUS_MUTE_SOLO_CV_INPUT].getVoltage(aux + 4));
 				if (state != 0) {
@@ -909,11 +909,11 @@ struct AuxExpander : Module {
 						params[GLOBAL_AUXSOLO_PARAMS + aux].setValue(state == 1 ? 1.0f : 0.0f);// gate level
 					}
 				}
-				
+
 			}
 		}
 	}
-	
+
 	void doGlobalToLocalOp(int8_t opCode, int8_t operand) {
 		switch (opCode) {
 			case (GTOL_VUCOL) : {
@@ -970,11 +970,11 @@ struct AuxExpander : Module {
 struct AuxExpanderWidget : ModuleWidget {
 	static const int N_TRK = 16;
 	static const int N_GRP = 4;
-	
-	
+
+
 	#include "AuxExpanderWidget.hpp"
-	
-	
+
+
 	AuxExpanderWidget(TAuxExpander *module) {
 		setModule(module);
 
@@ -1008,17 +1008,17 @@ struct AuxExpanderWidget : ModuleWidget {
 				auxDisplays[i]->updateAuxLabelRequestPtr = &(module->updateAuxLabelRequest);
 			}
 			// Y is 4.7, same X as below
-			
+
 			// Left sends
-			addOutput(createOutputCentered<MmPort>(mm2px(Vec(6.35 + 12.7 * i, 12.8)), module, TAuxExpander::SEND_OUTPUTS + i + 0));			
+			addOutput(createOutputCentered<MmPort>(mm2px(Vec(6.35 + 12.7 * i, 12.8)), module, TAuxExpander::SEND_OUTPUTS + i + 0));
 			// Right sends
 			addOutput(createOutputCentered<MmPort>(mm2px(Vec(6.35 + 12.7 * i, 21.8)), module, TAuxExpander::SEND_OUTPUTS + i + 4));
 
 			// Left returns
-			addInput(createInputCentered<MmPort>(mm2px(Vec(6.35 + 12.7 * i, 31.5)), module, TAuxExpander::RETURN_INPUTS + i * 2 + 0));			
+			addInput(createInputCentered<MmPort>(mm2px(Vec(6.35 + 12.7 * i, 31.5)), module, TAuxExpander::RETURN_INPUTS + i * 2 + 0));
 			// Right returns
-			addInput(createInputCentered<MmPort>(mm2px(Vec(6.35 + 12.7 * i, 40.5)), module, TAuxExpander::RETURN_INPUTS + i * 2 + 1));			
-			
+			addInput(createInputCentered<MmPort>(mm2px(Vec(6.35 + 12.7 * i, 40.5)), module, TAuxExpander::RETURN_INPUTS + i * 2 + 1));
+
 			// Pan knobs
 			MmSmallKnobGreyWithArc *panKnobAux;
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5cSvg>(mm2px(Vec(6.35 + 12.7 * i, 62.83))));
@@ -1031,7 +1031,7 @@ struct AuxExpanderWidget : ModuleWidget {
 				panKnobAux->dispColorGlobalSrc = &(module->colorAndCloak.cc4[dispColorGlobal]);
 				panKnobAux->dispColorLocalSrc = &(module->dispColorAuxLocal.cc4[i]);
 			}
-			
+
 			// Return faders
 			addParam(createParamCentered<MmSmallerFader>(mm2px(Vec(6.35 + 3.67 + 12.7 * i, 87.2)), module, TAuxExpander::GLOBAL_AUXRETURN_PARAMS + i));
 			if (module) {
@@ -1050,18 +1050,18 @@ struct AuxExpanderWidget : ModuleWidget {
 				newFP->srcFadeGain = &(module->auxRetFadeGains[i]);
 				newFP->srcFadeRate = &(module->auxFadeRatesAndProfiles[i]);
 				newFP->dispColorLocalPtr = &(module->dispColorAuxLocal.cc4[i]);
-				addChild(newFP);				
-			}				
-			
+				addChild(newFP);
+			}
+
 			// Global mute buttons
 			MmMuteFadeButton* newMuteFade;
 			addParam(newMuteFade = createParamCentered<MmMuteFadeButton>(mm2px(Vec(6.35  + 12.7 * i, 109.8)), module, TAuxExpander::GLOBAL_AUXMUTE_PARAMS + i));
 			if (module) {
 				newMuteFade->type = &(module->auxFadeRatesAndProfiles[i]);
 			}
-			
+
 			// Global solo buttons
-			addParam(createParamCentered<MmSoloButton>(mm2px(Vec(6.35  + 12.7 * i, 116.1)), module, TAuxExpander::GLOBAL_AUXSOLO_PARAMS + i));		
+			addParam(createParamCentered<MmSoloButton>(mm2px(Vec(6.35  + 12.7 * i, 116.1)), module, TAuxExpander::GLOBAL_AUXSOLO_PARAMS + i));
 
 			// Group dec
 			MmGroupMinusButtonNotify *newGrpMinusButton;
@@ -1129,7 +1129,7 @@ struct AuxExpanderWidget : ModuleWidget {
 				newArcKnob->paramCvConnected = &module->indivTrackSendCvConnected[0];
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux B send for tracks 1 to 8
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(67.31 + 12.7 * i, 24.85))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobOrangeWithArc>(mm2px(Vec(67.31 + 12.7 * i, 24.85)), module, TAuxExpander::TRACK_AUXSEND_PARAMS + i * 4 + 1));
@@ -1138,7 +1138,7 @@ struct AuxExpanderWidget : ModuleWidget {
 				newArcKnob->paramCvConnected = &module->indivTrackSendCvConnected[1];
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux C send for tracks 1 to 8
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(67.31 + 12.7 * i, 35.7))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobBlueWithArc>(mm2px(Vec(67.31 + 12.7 * i, 35.7)), module, TAuxExpander::TRACK_AUXSEND_PARAMS + i * 4 + 2));
@@ -1147,7 +1147,7 @@ struct AuxExpanderWidget : ModuleWidget {
 				newArcKnob->paramCvConnected = &module->indivTrackSendCvConnected[2];
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux D send for tracks 1 to 8
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(67.31 + 12.7 * i, 46.55))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobPurpleWithArc>(mm2px(Vec(67.31 + 12.7 * i, 46.55)), module, TAuxExpander::TRACK_AUXSEND_PARAMS + i * 4 + 3));
@@ -1156,11 +1156,11 @@ struct AuxExpanderWidget : ModuleWidget {
 				newArcKnob->paramCvConnected = &module->indivTrackSendCvConnected[3];
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// mute for tracks 1 to 8
 			addParam(createParamCentered<MmMuteButton>(mm2px(Vec(67.31  + 12.7 * i, 55.7)), module, TAuxExpander::TRACK_AUXMUTE_PARAMS + i));
-			
-			
+
+
 			// Labels for tracks 9 to 16
 			addChild(trackAndGroupLabels[i + 8] = createWidgetCentered<TrackAndGroupLabel>(mm2px(Vec(67.31 + 2 + 12.7 * i, 65.08))));
 			if (module) {
@@ -1172,13 +1172,13 @@ struct AuxExpanderWidget : ModuleWidget {
 
 			// aux A send for tracks 9 to 16
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(67.31 + 12.7 * i, 74.5))));
-			addParam(newArcKnob = createParamCentered<MmSmallKnobRedWithArc>(mm2px(Vec(67.31 + 12.7 * i, 74.5)), module, TAuxExpander::TRACK_AUXSEND_PARAMS + (i + 8) * 4 + 0));			
+			addParam(newArcKnob = createParamCentered<MmSmallKnobRedWithArc>(mm2px(Vec(67.31 + 12.7 * i, 74.5)), module, TAuxExpander::TRACK_AUXSEND_PARAMS + (i + 8) * 4 + 0));
 			if (module) {
 				newArcKnob->paramWithCV = &module->indivTrackSendWithCv[(i + 8) * 4 + 0];
 				newArcKnob->paramCvConnected = &module->indivTrackSendCvConnected[0];
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux B send for tracks 9 to 16
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(67.31 + 12.7 * i, 85.35))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobOrangeWithArc>(mm2px(Vec(67.31 + 12.7 * i, 85.35)), module, TAuxExpander::TRACK_AUXSEND_PARAMS + (i + 8) * 4 + 1));
@@ -1187,7 +1187,7 @@ struct AuxExpanderWidget : ModuleWidget {
 				newArcKnob->paramCvConnected = &module->indivTrackSendCvConnected[1];
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux C send for tracks 9 to 16
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(67.31 + 12.7 * i, 96.2))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobBlueWithArc>(mm2px(Vec(67.31 + 12.7 * i, 96.2)), module, TAuxExpander::TRACK_AUXSEND_PARAMS + (i + 8) * 4 + 2));
@@ -1196,7 +1196,7 @@ struct AuxExpanderWidget : ModuleWidget {
 				newArcKnob->paramCvConnected = &module->indivTrackSendCvConnected[2];
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux D send for tracks 9 to 16
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(67.31 + 12.7 * i, 107.05))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobPurpleWithArc>(mm2px(Vec(67.31 + 12.7 * i, 107.05)), module, TAuxExpander::TRACK_AUXSEND_PARAMS + (i + 8) * 4 + 3));
@@ -1205,7 +1205,7 @@ struct AuxExpanderWidget : ModuleWidget {
 				newArcKnob->paramCvConnected = &module->indivTrackSendCvConnected[3];
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// mute for tracks 9 to 16
 			addParam(createParamCentered<MmMuteButton>(mm2px(Vec(67.31  + 12.7 * i, 116.1)), module, TAuxExpander::TRACK_AUXMUTE_PARAMS + i + 8));
 		}
@@ -1220,53 +1220,53 @@ struct AuxExpanderWidget : ModuleWidget {
 				trackAndGroupLabels[i + 16]->trackOrGroupMomentCvSendMutePtr = &(module->momentCvGroupMuteLocal[i]);
 				trackAndGroupLabels[i + 16]->directOutPanStereoMomentCvLinearVol = &(module->directOutPanStereoMomentCvLinearVol);
 				trackAndGroupLabels[i + 16]->dispColorPtr = &(module->colorAndCloak.cc4[dispColorGlobal]);
-				trackAndGroupLabels[i + 16]->dispColorLocalPtr = &(module->trackDispColsLocal[(i + 16) >> 2].cc4[i & 0x3]);			
+				trackAndGroupLabels[i + 16]->dispColorLocalPtr = &(module->trackDispColsLocal[(i + 16) >> 2].cc4[i & 0x3]);
 			}
 
 			// aux A send for groups 1 to 2
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(171.45 + 12.7 * i, 14))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobRedWithArc>(mm2px(Vec(171.45 + 12.7 * i, 14)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + i * 4 + 0));
-			addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(171.45 + 12.7 * i - redO - redOx, 14 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + i * 4 + 0));	
+			addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(171.45 + 12.7 * i - redO - redOx, 14 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + i * 4 + 0));
 			if (module) {
 				newArcKnob->paramWithCV = &module->indivGroupSendWithCv[i * 4 + 0];
 				newArcKnob->paramCvConnected = &module->indivGroupSendCvConnected;
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux B send for groups 1 to 2
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(171.45 + 12.7 * i, 24.85))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobOrangeWithArc>(mm2px(Vec(171.45 + 12.7 * i, 24.85)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + i * 4 + 1));
-			addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(171.45 + 12.7 * i - redO - redOx, 24.85 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + i * 4 + 1));	
+			addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(171.45 + 12.7 * i - redO - redOx, 24.85 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + i * 4 + 1));
 			if (module) {
 				newArcKnob->paramWithCV = &module->indivGroupSendWithCv[i * 4 + 1];
 				newArcKnob->paramCvConnected = &module->indivGroupSendCvConnected;
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux C send for groups 1 to 2
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(171.45 + 12.7 * i, 35.7))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobBlueWithArc>(mm2px(Vec(171.45 + 12.7 * i, 35.7)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + i * 4 + 2));
-			addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(171.45 + 12.7 * i - redO - redOx, 35.7 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + i * 4 + 2));	
+			addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(171.45 + 12.7 * i - redO - redOx, 35.7 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + i * 4 + 2));
 			if (module) {
 				newArcKnob->paramWithCV = &module->indivGroupSendWithCv[i * 4 + 2];
 				newArcKnob->paramCvConnected = &module->indivGroupSendCvConnected;
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux D send for groups 1 to 2
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(171.45 + 12.7 * i, 46.55))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobPurpleWithArc>(mm2px(Vec(171.45 + 12.7 * i, 46.55)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + i * 4 + 3));
-			addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(171.45 + 12.7 * i - redO - redOx, 46.55 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + i * 4 + 3));	
+			addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(171.45 + 12.7 * i - redO - redOx, 46.55 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + i * 4 + 3));
 			if (module) {
 				newArcKnob->paramWithCV = &module->indivGroupSendWithCv[i * 4 + 3];
 				newArcKnob->paramCvConnected = &module->indivGroupSendCvConnected;
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// mute for groups 1 to 2
 			addParam(createParamCentered<MmMuteButton>(mm2px(Vec(171.45  + 12.7 * i, 55.7)), module, TAuxExpander::GROUP_AUXMUTE_PARAMS + i));
-			
-			
+
+
 			// Labels for groups 3 to 4
 			addChild(trackAndGroupLabels[i + 18] = createWidgetCentered<TrackAndGroupLabel>(mm2px(Vec(171.45 + 2 + 12.7 * i, 65.08))));
 			if (module) {
@@ -1278,71 +1278,71 @@ struct AuxExpanderWidget : ModuleWidget {
 
 			// aux A send for groups 3 to 4
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(171.45 + 12.7 * i, 74.5))));
-			addParam(newArcKnob = createParamCentered<MmSmallKnobRedWithArc>(mm2px(Vec(171.45 + 12.7 * i, 74.5)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + (i + 2) * 4 + 0));			
-			addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(171.45 + 12.7 * i - redO - redOx, 74.5 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + (i + 2) * 4 + 0));	
+			addParam(newArcKnob = createParamCentered<MmSmallKnobRedWithArc>(mm2px(Vec(171.45 + 12.7 * i, 74.5)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + (i + 2) * 4 + 0));
+			addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(171.45 + 12.7 * i - redO - redOx, 74.5 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + (i + 2) * 4 + 0));
 			if (module) {
 				newArcKnob->paramWithCV = &module->indivGroupSendWithCv[(i + 2) * 4 + 0];
 				newArcKnob->paramCvConnected = &module->indivGroupSendCvConnected;
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux B send for groups 3 to 4
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(171.45 + 12.7 * i, 85.35))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobOrangeWithArc>(mm2px(Vec(171.45 + 12.7 * i, 85.35)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + (i + 2) * 4 + 1));
-			addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(171.45 + 12.7 * i - redO - redOx, 85.35 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + (i + 2) * 4 + 1));	
+			addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(171.45 + 12.7 * i - redO - redOx, 85.35 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + (i + 2) * 4 + 1));
 			if (module) {
 				newArcKnob->paramWithCV = &module->indivGroupSendWithCv[(i + 2) * 4 + 1];
 				newArcKnob->paramCvConnected = &module->indivGroupSendCvConnected;
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux C send for groups 3 to 4
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(171.45 + 12.7 * i, 96.2))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobBlueWithArc>(mm2px(Vec(171.45 + 12.7 * i, 96.2)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + (i + 2) * 4 + 2));
-			addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(171.45 + 12.7 * i - redO - redOx, 96.2 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + (i + 2) * 4 + 2));	
+			addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(171.45 + 12.7 * i - redO - redOx, 96.2 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + (i + 2) * 4 + 2));
 			if (module) {
 				newArcKnob->paramWithCV = &module->indivGroupSendWithCv[(i + 2) * 4 + 2];
 				newArcKnob->paramCvConnected = &module->indivGroupSendCvConnected;
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux D send for groups 3 to 4
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(171.45 + 12.7 * i, 107.05))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobPurpleWithArc>(mm2px(Vec(171.45 + 12.7 * i, 107.05)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + (i + 2) * 4 + 3));
-			addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(171.45 + 12.7 * i - redO - redOx, 107.05 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + (i + 2) * 4 + 3));	
+			addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(171.45 + 12.7 * i - redO - redOx, 107.05 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + (i + 2) * 4 + 3));
 			if (module) {
 				newArcKnob->paramWithCV = &module->indivGroupSendWithCv[(i + 2) * 4 + 3];
 				newArcKnob->paramCvConnected = &module->indivGroupSendCvConnected;
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// mute for groups 3 to 4
 			addParam(createParamCentered<MmMuteButton>(mm2px(Vec(171.45  + 12.7 * i, 116.1)), module, TAuxExpander::GROUP_AUXMUTE_PARAMS + i + 2));
 		}
-		
+
 		static constexpr float cvx = 198.6f;
-		
+
 		// CV inputs A-D
-		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8)), module, TAuxExpander::POLY_AUX_AD_CV_INPUTS + 0));			
-		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 1)), module, TAuxExpander::POLY_AUX_AD_CV_INPUTS + 1));			
-		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 2)), module, TAuxExpander::POLY_AUX_AD_CV_INPUTS + 2));			
-		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 3)), module, TAuxExpander::POLY_AUX_AD_CV_INPUTS + 3));	
-		
+		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8)), module, TAuxExpander::POLY_AUX_AD_CV_INPUTS + 0));
+		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 1)), module, TAuxExpander::POLY_AUX_AD_CV_INPUTS + 1));
+		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 2)), module, TAuxExpander::POLY_AUX_AD_CV_INPUTS + 2));
+		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 3)), module, TAuxExpander::POLY_AUX_AD_CV_INPUTS + 3));
+
 		// CV input M
-		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 4)), module, TAuxExpander::POLY_AUX_M_CV_INPUT));	
-		
+		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 4)), module, TAuxExpander::POLY_AUX_M_CV_INPUT));
+
 		// CV input grp A-D
-		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 5)), module, TAuxExpander::POLY_GRPS_AD_CV_INPUT));	
-		
+		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 5)), module, TAuxExpander::POLY_GRPS_AD_CV_INPUT));
+
 		// CV input M grp
-		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 6)), module, TAuxExpander::POLY_GRPS_M_CV_INPUT));	
-		
+		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 6)), module, TAuxExpander::POLY_GRPS_M_CV_INPUT));
+
 		// CV input bus send, pan, return
-		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 7)), module, TAuxExpander::POLY_BUS_SND_PAN_RET_CV_INPUT));	
-	
+		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 7)), module, TAuxExpander::POLY_BUS_SND_PAN_RET_CV_INPUT));
+
 		// CV input bus mute, solo
-		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 8)), module, TAuxExpander::POLY_BUS_MUTE_SOLO_CV_INPUT));	
-		
+		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 8)), module, TAuxExpander::POLY_BUS_MUTE_SOLO_CV_INPUT));
+
 		// Mismatched AuxSpander overlay message
 		MismatchedAuxOverlay* mismatchesAuxWidget = new MismatchedAuxOverlay(box.size, module);
 		addChild(mismatchesAuxWidget);
@@ -1358,11 +1358,11 @@ struct AuxExpanderWidget : ModuleWidget {
 struct AuxExpanderJrWidget : ModuleWidget {
 	static const int N_TRK = 8;
 	static const int N_GRP = 2;
-	
-	
+
+
 	#include "AuxExpanderWidget.hpp"
-	
-	
+
+
 	AuxExpanderJrWidget(TAuxExpander *module) {
 		setModule(module);
 
@@ -1396,17 +1396,17 @@ struct AuxExpanderJrWidget : ModuleWidget {
 				auxDisplays[i]->updateAuxLabelRequestPtr = &(module->updateAuxLabelRequest);
 			}
 			// Y is 4.7, same X as below
-			
+
 			// Left sends
-			addOutput(createOutputCentered<MmPort>(mm2px(Vec(6.35 + 12.7 * i, 12.8)), module, TAuxExpander::SEND_OUTPUTS + i + 0));			
+			addOutput(createOutputCentered<MmPort>(mm2px(Vec(6.35 + 12.7 * i, 12.8)), module, TAuxExpander::SEND_OUTPUTS + i + 0));
 			// Right sends
 			addOutput(createOutputCentered<MmPort>(mm2px(Vec(6.35 + 12.7 * i, 21.8)), module, TAuxExpander::SEND_OUTPUTS + i + 4));
 
 			// Left returns
-			addInput(createInputCentered<MmPort>(mm2px(Vec(6.35 + 12.7 * i, 31.5)), module, TAuxExpander::RETURN_INPUTS + i * 2 + 0));			
+			addInput(createInputCentered<MmPort>(mm2px(Vec(6.35 + 12.7 * i, 31.5)), module, TAuxExpander::RETURN_INPUTS + i * 2 + 0));
 			// Right returns
-			addInput(createInputCentered<MmPort>(mm2px(Vec(6.35 + 12.7 * i, 40.5)), module, TAuxExpander::RETURN_INPUTS + i * 2 + 1));			
-			
+			addInput(createInputCentered<MmPort>(mm2px(Vec(6.35 + 12.7 * i, 40.5)), module, TAuxExpander::RETURN_INPUTS + i * 2 + 1));
+
 			// Pan knobs
 			MmSmallKnobGreyWithArc *panKnobAux;
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5cSvg>(mm2px(Vec(6.35 + 12.7 * i, 62.83))));
@@ -1419,7 +1419,7 @@ struct AuxExpanderJrWidget : ModuleWidget {
 				panKnobAux->dispColorGlobalSrc = &(module->colorAndCloak.cc4[dispColorGlobal]);
 				panKnobAux->dispColorLocalSrc = &(module->dispColorAuxLocal.cc4[i]);
 			}
-			
+
 			// Return faders
 			addParam(createParamCentered<MmSmallerFader>(mm2px(Vec(6.35 + 3.67 + 12.7 * i, 87.2)), module, TAuxExpander::GLOBAL_AUXRETURN_PARAMS + i));
 			if (module) {
@@ -1438,18 +1438,18 @@ struct AuxExpanderJrWidget : ModuleWidget {
 				newFP->srcFadeGain = &(module->auxRetFadeGains[i]);
 				newFP->srcFadeRate = &(module->auxFadeRatesAndProfiles[i]);
 				newFP->dispColorLocalPtr = &(module->dispColorAuxLocal.cc4[i]);
-				addChild(newFP);				
-			}				
-			
+				addChild(newFP);
+			}
+
 			// Global mute buttons
 			MmMuteFadeButton* newMuteFade;
 			addParam(newMuteFade = createParamCentered<MmMuteFadeButton>(mm2px(Vec(6.35  + 12.7 * i, 109.8)), module, TAuxExpander::GLOBAL_AUXMUTE_PARAMS + i));
 			if (module) {
 				newMuteFade->type = &(module->auxFadeRatesAndProfiles[i]);
 			}
-			
+
 			// Global solo buttons
-			addParam(createParamCentered<MmSoloButton>(mm2px(Vec(6.35  + 12.7 * i, 116.1)), module, TAuxExpander::GLOBAL_AUXSOLO_PARAMS + i));		
+			addParam(createParamCentered<MmSoloButton>(mm2px(Vec(6.35  + 12.7 * i, 116.1)), module, TAuxExpander::GLOBAL_AUXSOLO_PARAMS + i));
 
 			// Group dec
 			MmGroupMinusButtonNotify *newGrpMinusButton;
@@ -1517,7 +1517,7 @@ struct AuxExpanderJrWidget : ModuleWidget {
 				newArcKnob->paramCvConnected = &module->indivTrackSendCvConnected[0];
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux B send for tracks 1 to 4
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(67.31 + 12.7 * i, 24.85))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobOrangeWithArc>(mm2px(Vec(67.31 + 12.7 * i, 24.85)), module, TAuxExpander::TRACK_AUXSEND_PARAMS + i * 4 + 1));
@@ -1526,7 +1526,7 @@ struct AuxExpanderJrWidget : ModuleWidget {
 				newArcKnob->paramCvConnected = &module->indivTrackSendCvConnected[1];
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux C send for tracks 1 to 4
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(67.31 + 12.7 * i, 35.7))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobBlueWithArc>(mm2px(Vec(67.31 + 12.7 * i, 35.7)), module, TAuxExpander::TRACK_AUXSEND_PARAMS + i * 4 + 2));
@@ -1535,7 +1535,7 @@ struct AuxExpanderJrWidget : ModuleWidget {
 				newArcKnob->paramCvConnected = &module->indivTrackSendCvConnected[2];
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux D send for tracks 1 to 4
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(67.31 + 12.7 * i, 46.55))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobPurpleWithArc>(mm2px(Vec(67.31 + 12.7 * i, 46.55)), module, TAuxExpander::TRACK_AUXSEND_PARAMS + i * 4 + 3));
@@ -1544,7 +1544,7 @@ struct AuxExpanderJrWidget : ModuleWidget {
 				newArcKnob->paramCvConnected = &module->indivTrackSendCvConnected[3];
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// mute for tracks 1 to 4
 			addParam(createParamCentered<MmMuteButton>(mm2px(Vec(67.31  + 12.7 * i, 55.7)), module, TAuxExpander::TRACK_AUXMUTE_PARAMS + i));
 
@@ -1561,13 +1561,13 @@ struct AuxExpanderJrWidget : ModuleWidget {
 
 			// aux A send for tracks 5 to 8
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(67.31 + 12.7 * i, 74.5))));
-			addParam(newArcKnob = createParamCentered<MmSmallKnobRedWithArc>(mm2px(Vec(67.31 + 12.7 * i, 74.5)), module, TAuxExpander::TRACK_AUXSEND_PARAMS + (i + 4) * 4 + 0));			
+			addParam(newArcKnob = createParamCentered<MmSmallKnobRedWithArc>(mm2px(Vec(67.31 + 12.7 * i, 74.5)), module, TAuxExpander::TRACK_AUXSEND_PARAMS + (i + 4) * 4 + 0));
 			if (module) {
 				newArcKnob->paramWithCV = &module->indivTrackSendWithCv[(i + 4) * 4 + 0];
 				newArcKnob->paramCvConnected = &module->indivTrackSendCvConnected[0];
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux B send for tracks 5 to 8
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(67.31 + 12.7 * i, 85.35))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobOrangeWithArc>(mm2px(Vec(67.31 + 12.7 * i, 85.35)), module, TAuxExpander::TRACK_AUXSEND_PARAMS + (i + 4) * 4 + 1));
@@ -1576,7 +1576,7 @@ struct AuxExpanderJrWidget : ModuleWidget {
 				newArcKnob->paramCvConnected = &module->indivTrackSendCvConnected[1];
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux C send for tracks 5 to 8
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(67.31 + 12.7 * i, 96.2))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobBlueWithArc>(mm2px(Vec(67.31 + 12.7 * i, 96.2)), module, TAuxExpander::TRACK_AUXSEND_PARAMS + (i + 4) * 4 + 2));
@@ -1585,7 +1585,7 @@ struct AuxExpanderJrWidget : ModuleWidget {
 				newArcKnob->paramCvConnected = &module->indivTrackSendCvConnected[2];
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// aux D send for tracks 5 to 8
 			svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(67.31 + 12.7 * i, 107.05))));
 			addParam(newArcKnob = createParamCentered<MmSmallKnobPurpleWithArc>(mm2px(Vec(67.31 + 12.7 * i, 107.05)), module, TAuxExpander::TRACK_AUXSEND_PARAMS + (i + 4) * 4 + 3));
@@ -1594,7 +1594,7 @@ struct AuxExpanderJrWidget : ModuleWidget {
 				newArcKnob->paramCvConnected = &module->indivTrackSendCvConnected[3];
 				newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 				newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-			}				
+			}
 			// mute for tracks 5 to 8
 			addParam(createParamCentered<MmMuteButton>(mm2px(Vec(67.31  + 12.7 * i, 116.1)), module, TAuxExpander::TRACK_AUXMUTE_PARAMS + i + 4));
 		}
@@ -1603,60 +1603,60 @@ struct AuxExpanderJrWidget : ModuleWidget {
 		static constexpr float redO = 3.85f;
 		static constexpr float redOx = 0.58f;
 		static const float xGrp1 = 171.45 + 12.7 - 12.7 * 5;
-		
+
 		// Labels for group 1
 		addChild(trackAndGroupLabels[8] = createWidgetCentered<TrackAndGroupLabel>(mm2px(Vec(xGrp1 + 2, 4.7))));
 		if (module) {
 			trackAndGroupLabels[8]->trackOrGroupMomentCvSendMutePtr = &(module->momentCvGroupMuteLocal[0]);
 			trackAndGroupLabels[8]->directOutPanStereoMomentCvLinearVol = &(module->directOutPanStereoMomentCvLinearVol);
 			trackAndGroupLabels[8]->dispColorPtr = &(module->colorAndCloak.cc4[dispColorGlobal]);
-			trackAndGroupLabels[8]->dispColorLocalPtr = &(module->trackDispColsLocal[(8) >> 2].cc4[0]);			
+			trackAndGroupLabels[8]->dispColorLocalPtr = &(module->trackDispColsLocal[(8) >> 2].cc4[0]);
 		}
 
 		// aux A send for group 1
 		svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(xGrp1, 14))));
 		addParam(newArcKnob = createParamCentered<MmSmallKnobRedWithArc>(mm2px(Vec(xGrp1, 14)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + 0));
-		addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(xGrp1 - redO - redOx, 14 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + 0));	
+		addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(xGrp1 - redO - redOx, 14 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + 0));
 		if (module) {
 			newArcKnob->paramWithCV = &module->indivGroupSendWithCv[0];
 			newArcKnob->paramCvConnected = &module->indivGroupSendCvConnected;
 			newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 			newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-		}				
+		}
 		// aux B send for group 1
 		svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(xGrp1, 24.85))));
 		addParam(newArcKnob = createParamCentered<MmSmallKnobOrangeWithArc>(mm2px(Vec(xGrp1, 24.85)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + 1));
-		addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(xGrp1 - redO - redOx, 24.85 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + 1));	
+		addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(xGrp1 - redO - redOx, 24.85 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + 1));
 		if (module) {
 			newArcKnob->paramWithCV = &module->indivGroupSendWithCv[1];
 			newArcKnob->paramCvConnected = &module->indivGroupSendCvConnected;
 			newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 			newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-		}				
+		}
 		// aux C send for group 1
 		svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(xGrp1, 35.7))));
 		addParam(newArcKnob = createParamCentered<MmSmallKnobBlueWithArc>(mm2px(Vec(xGrp1, 35.7)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + 2));
-		addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(xGrp1 - redO - redOx, 35.7 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + 2));	
+		addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(xGrp1 - redO - redOx, 35.7 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + 2));
 		if (module) {
 			newArcKnob->paramWithCV = &module->indivGroupSendWithCv[2];
 			newArcKnob->paramCvConnected = &module->indivGroupSendCvConnected;
 			newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 			newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-		}				
+		}
 		// aux D send for group 1
 		svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(xGrp1, 46.55))));
 		addParam(newArcKnob = createParamCentered<MmSmallKnobPurpleWithArc>(mm2px(Vec(xGrp1, 46.55)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + 3));
-		addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(xGrp1 - redO - redOx, 46.55 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + 3));	
+		addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(xGrp1 - redO - redOx, 46.55 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + 3));
 		if (module) {
 			newArcKnob->paramWithCV = &module->indivGroupSendWithCv[3];
 			newArcKnob->paramCvConnected = &module->indivGroupSendCvConnected;
 			newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 			newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-		}				
+		}
 		// mute for group 1
 		addParam(createParamCentered<MmMuteButton>(mm2px(Vec(xGrp1, 55.7)), module, TAuxExpander::GROUP_AUXMUTE_PARAMS + 0));
-			
-			
+
+
 		// Labels for group 2
 		addChild(trackAndGroupLabels[9] = createWidgetCentered<TrackAndGroupLabel>(mm2px(Vec(xGrp1 + 2, 65.08))));
 		if (module) {
@@ -1668,70 +1668,70 @@ struct AuxExpanderJrWidget : ModuleWidget {
 
 		// aux A send for group 2
 		svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(xGrp1, 74.5))));
-		addParam(newArcKnob = createParamCentered<MmSmallKnobRedWithArc>(mm2px(Vec(xGrp1, 74.5)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + 4));			
-		addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(xGrp1 - redO - redOx, 74.5 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + 4));	
+		addParam(newArcKnob = createParamCentered<MmSmallKnobRedWithArc>(mm2px(Vec(xGrp1, 74.5)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + 4));
+		addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(xGrp1 - redO - redOx, 74.5 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + 4));
 		if (module) {
 			newArcKnob->paramWithCV = &module->indivGroupSendWithCv[4];
 			newArcKnob->paramCvConnected = &module->indivGroupSendCvConnected;
 			newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 			newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-		}				
+		}
 		// aux B send for group 2
 		svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(xGrp1, 85.35))));
 		addParam(newArcKnob = createParamCentered<MmSmallKnobOrangeWithArc>(mm2px(Vec(xGrp1, 85.35)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + 5));
-		addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(xGrp1 - redO - redOx, 85.35 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + 5));	
+		addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(xGrp1 - redO - redOx, 85.35 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + 5));
 		if (module) {
 			newArcKnob->paramWithCV = &module->indivGroupSendWithCv[5];
 			newArcKnob->paramCvConnected = &module->indivGroupSendCvConnected;
 			newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 			newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-		}				
+		}
 		// aux C send for group 2
 		svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(xGrp1, 96.2))));
 		addParam(newArcKnob = createParamCentered<MmSmallKnobBlueWithArc>(mm2px(Vec(xGrp1, 96.2)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + 6));
-		addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(xGrp1 - redO - redOx, 96.2 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + 6));	
+		addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(xGrp1 - redO - redOx, 96.2 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + 6));
 		if (module) {
 			newArcKnob->paramWithCV = &module->indivGroupSendWithCv[6];
 			newArcKnob->paramCvConnected = &module->indivGroupSendCvConnected;
 			newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 			newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-		}				
+		}
 		// aux D send for group 2
 		svgPanel->fb->addChild(createWidgetCentered<Dots7p5Svg>(mm2px(Vec(xGrp1, 107.05))));
 		addParam(newArcKnob = createParamCentered<MmSmallKnobPurpleWithArc>(mm2px(Vec(xGrp1, 107.05)), module, TAuxExpander::GROUP_AUXSEND_PARAMS + 7));
-		addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(xGrp1 - redO - redOx, 107.05 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + 7));	
+		addChild(createLightCentered<TinyLight<RedLight>>(mm2px(Vec(xGrp1 - redO - redOx, 107.05 + redO)), module, TAuxExpander::AUXSENDMUTE_GROUPED_RETURN_LIGHTS + 7));
 		if (module) {
 			newArcKnob->paramWithCV = &module->indivGroupSendWithCv[7];
 			newArcKnob->paramCvConnected = &module->indivGroupSendCvConnected;
 			newArcKnob->detailsShowSrc = &(module->colorAndCloak.cc4[detailsShow]);
 			newArcKnob->cloakedModeSrc = &(module->colorAndCloak.cc4[cloakedMode]);
-		}				
+		}
 		// mute for group 2
 		addParam(createParamCentered<MmMuteButton>(mm2px(Vec(xGrp1, 116.1)), module, TAuxExpander::GROUP_AUXMUTE_PARAMS + 1));
-		
-		
-		
+
+
+
 		static constexpr float cvx = 198.6 - 12.7 * 5 + 1.27;
-		
+
 		// CV inputs A-D
-		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8)), module, TAuxExpander::POLY_AUX_AD_CV_INPUTS + 0));			
-		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 1)), module, TAuxExpander::POLY_AUX_AD_CV_INPUTS + 1));			
-		
+		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8)), module, TAuxExpander::POLY_AUX_AD_CV_INPUTS + 0));
+		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 1)), module, TAuxExpander::POLY_AUX_AD_CV_INPUTS + 1));
+
 		// CV input grp A-D
-		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 2)), module, TAuxExpander::POLY_GRPS_AD_CV_INPUT));	
-		
+		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 2)), module, TAuxExpander::POLY_GRPS_AD_CV_INPUT));
+
 		// CV input M
-		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 3)), module, TAuxExpander::POLY_AUX_M_CV_INPUT));	
-		
+		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 3)), module, TAuxExpander::POLY_AUX_M_CV_INPUT));
+
 		// CV input bus send, pan, return
-		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 5)), module, TAuxExpander::POLY_BUS_SND_PAN_RET_CV_INPUT));	
-	
+		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 5)), module, TAuxExpander::POLY_BUS_SND_PAN_RET_CV_INPUT));
+
 		// CV input bus mute, solo
 		addInput(createInputCentered<MmPortGold>(mm2px(Vec(cvx, 13.8 + 10.85 * 6)), module, TAuxExpander::POLY_BUS_MUTE_SOLO_CV_INPUT));
 
 		// Mismatched AuxSpander overlay message
 		MismatchedAuxOverlay* mismatchesAuxWidget = new MismatchedAuxOverlay(box.size, module);
-		addChild(mismatchesAuxWidget);		
+		addChild(mismatchesAuxWidget);
 	}
 };
 
